@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spectre AI Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --text-color: #c9d1d9;
+            --accent: #58a6ff;
+            --border: #30363d;
+            --success: #238636;
+            --warning: #d29922;
+            --error: #f85149;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 15px;
+            transition: transform 0.2s;
+        }
+
+        .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-created { background-color: #30363d; color: #8b949e; }
+        .status-assigned { background-color: var(--accent); color: #fff; }
+        .status-in_progress { background-color: #1f6feb; color: #fff; }
+        .status-submitted { background-color: #8957e5; color: #fff; }
+        .status-verify_pending { background-color: #d29922; color: #fff; }
+        .status-verified_merged { background-color: var(--success); color: #fff; }
+        .status-verified_fail { background-color: var(--error); color: #fff; }
+        .status-score_pending { background-color: #d29922; color: #fff; }
+        .status-scored { background-color: #238636; color: #fff; }
+        .status-accepted { background-color: var(--success); color: #fff; }
+        .status-improvement_needed { background-color: var(--warning); color: #fff; }
+
+        .meta {
+            font-size: 0.85rem;
+            color: #8b949e;
+            margin-top: 10px;
+        }
+
+        .refresh-btn {
+            background-color: #238636;
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Spectre AI Task Monitor</h1>
+        <button class="refresh-btn" onclick="fetchTasks()">Refresh</button>
+    </header>
+
+    <div id="task-grid" class="grid">
+        <!-- Tasks will be injected here -->
+        <div class="card">Loading tasks...</div>
+    </div>
+
+    <script>
+        const MASTER_URL = "/tasks"; // Relative path since we serve from Master
+
+        async function fetchTasks() {
+            try {
+                const response = await fetch(MASTER_URL);
+                if (!response.ok) throw new Error("Failed to fetch tasks");
+                const tasks = await response.json();
+                renderTasks(tasks);
+            } catch (error) {
+                console.error(error);
+                document.getElementById('task-grid').innerHTML = `<div class="card" style="border-color: var(--error)">Error connecting to Master Agent: ${error.message}</div>`;
+            }
+        }
+
+        function renderTasks(tasks) {
+            const grid = document.getElementById('task-grid');
+            grid.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                grid.innerHTML = '<div class="card">No tasks found.</div>';
+                return;
+            }
+
+            // Sort by task_id desc (newest first roughly)
+            tasks.sort((a, b) => b.task_id.localeCompare(a.task_id));
+
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                const statusClass = `status-${task.status.toLowerCase()}`;
+                
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start">
+                        <strong>${task.task_id}</strong>
+                        <span class="status-badge ${statusClass}">${task.status}</span>
+                    </div>
+                    <p style="margin: 10px 0; font-size: 0.95rem;">${task.module}</p>
+                    <div class="meta">
+                        Trace: ${task.trace_id || 'N/A'}<br>
+                        Assigned: ${task.assigned_to || 'Pending'}<br>
+                        Priority: ${task.priority || 'N/A'}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Initial load
+        fetchTasks();
+        // Poll every 5 seconds
+        setInterval(fetchTasks, 5000);
+    </script>
+</body>
+</html>

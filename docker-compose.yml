@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  master-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn spectre.master.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - spectre_data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AMQP_URL=amqp://guest:guest@rabbitmq:5672/
+      - VERIFIER_URL=http://verifier-agent:8001
+      - SCORING_URL=http://scoring-agent:8002
+      - IMPROVEMENT_URL=http://improvement-agent:8003
+      - MERGE_TOKEN_SECRET=spectre-secret-change-in-prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  slave-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m spectre.slave.main
+    volumes:
+      - .:/app
+      - spectre_data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MASTER_URL=http://master-agent:8000
+      - AMQP_URL=amqp://guest:guest@rabbitmq:5672/
+      - ARTIFACTS_DIR=/app/data/artifacts
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      master-agent:
+        condition: service_started
+
+  verifier-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn spectre.verifier.main:app --host 0.0.0.0 --port 8001 --reload
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+      - spectre_data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MASTER_URL=http://master-agent:8000
+      - MERGE_TOKEN_SECRET=spectre-secret-change-in-prod
+    depends_on:
+      - master-agent
+
+  scoring-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn spectre.scoring.main:app --host 0.0.0.0 --port 8002 --reload
+    ports:
+      - "8002:8002"
+    volumes:
+      - .:/app
+      - spectre_data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MASTER_URL=http://master-agent:8000
+      - ARTIFACTS_DIR=/app/data/artifacts
+    depends_on:
+      - master-agent
+
+  improvement-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn spectre.improvement.main:app --host 0.0.0.0 --port 8003 --reload
+    ports:
+      - "8003:8003"
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MASTER_URL=http://master-agent:8000
+    depends_on:
+      - master-agent
+
+volumes:
+  rabbitmq_data:
+  spectre_data:

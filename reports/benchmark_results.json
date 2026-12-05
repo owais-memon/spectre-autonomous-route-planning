@@ -1,0 +1,25 @@
+{
+  "graph_benchmark": {
+    "city": "San Francisco, California, USA",
+    "nodes": 10035,
+    "edges": 27636,
+    "load_time_s": 4.75,
+    "astar_nodes": 133,
+    "astar_cost": 154193.3,
+    "astar_ms": 131.39,
+    "dijkstra_nodes": 133,
+    "dijkstra_cost": 154193.3,
+    "dijkstra_ms": 125.09,
+    "dynamic_obstacle_replan_nodes": 114,
+    "dynamic_obstacle_replan_cost": 154653.88,
+    "dynamic_obstacle_replan_ms": 96.74,
+    "mavlink_mission_items_generated": 23
+  },
+  "cost_predictor_ml": {
+    "dataset": "synthetic_physics_energy_model (n=1000)",
+    "test_r2": 0.9972,
+    "cv5_r2": 0.9954,
+    "test_mae": 36.42,
+    "test_rmse": 58.42
+  }
+}

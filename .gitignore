@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual Environments
+venv/
+env/
+.venv/
+
+# IDE & Notebooks
+.idea/
+.vscode/
+.ipynb_checkpoints/
+*.swp
+
+# Testing, Logs & Local Artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+test_output.txt
+scratch/
+powershell.cmd
+
+# Databases, Map Caches & Runtime Ephemeral State
+*.db
+*.sqlite
+*.sqlite3
+cache/
+src/data/cache/*.graphml
+src/data/cache/*.pkl
+*.graphml
+data/artifacts/
+data/branches/
+data/registry/
+data/tasks/
+
+# Word / Internal Spec Artifacts & Agent Config
+.agent/
+*.docx
+*.resolved
+generate_blackbook*.py
+debug_import.py
+.env
+
+# OS Specific
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+
